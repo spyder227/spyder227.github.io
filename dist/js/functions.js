@@ -28,15 +28,15 @@ function setTheme() {
     }
 }
 function initMenus() {
-    fetch(`https://opensheet.elk.sh/${sheetID}/Sites`)
+    fetch(fetchURL('Sites'))
     .then((response) => response.json())
     .then((data) => {
         storedSites = [...data];
 
         data.sort((a, b) => {
-            if(a.Close === '' && b.Close !== '') {
+            if(!a.Close && b.Close) {
                 return -1;
-            } else if (b.Close === '' && a.Close !== '') {
+            } else if (!b.Close && a.Close) {
                 return 1;
             } else if(a.Site < b.Site) {
                 return -1;
@@ -140,24 +140,26 @@ function initAccordion(target = '.accordion') {
     })
 }
 function initIndex(sites) {
+
     sites.sort((a, b) => {
-        if(a.Close === '' && b.Close !== '') return -1;
-        else if(a.Close !== '' && b.Close === '') return 1;
+        if(!a.Close && b.Close) return -1;
+        else if(a.Close && !b.Close) return 1;
         else if(a.Site < b.Site) return -1;
         else if(a.Site > b.Site) return 1;
         else return 0;
     });
-    fetch(`https://opensheet.elk.sh/${sheetID}/Characters`)
+    console.log(sites);
+    fetch(fetchURL('Characters'))
     .then((response) => response.json())
     .then((characterData) => {
         storedCharacters = [...characterData];
 
-        fetch(`https://opensheet.elk.sh/${sheetID}/Threads`)
+        fetch(fetchURL('Threads'))
         .then((response) => response.json())
         .then((threadData) => {
             storedThreads = [...threadData];
 
-            fetch(`https://opensheet.elk.sh/${sheetID}/Writing`)
+            fetch(fetchURL('Writing'))
             .then((response) => response.json())
             .then((recordData) => {
                 storedRecords = [...recordData];
@@ -171,7 +173,7 @@ function initIndex(sites) {
                     
                     if(i === 0) {
                         html += `<h2 class="h2">Active</h2><div class="grid">`;
-                    } else if(sites[i - 1].Close === '' && site.Close !== '') {
+                    } else if(!sites[i - 1].Close && site.Close) {
                         html += `</div><h2 class="h2">Inactive</h2><div class="grid">`;
                     }
                     html += formatSiteBlock(site, siteCharacters, siteThreads, siteRecords);
@@ -194,13 +196,13 @@ function formatSiteBlock(site, characters, threads, records) {
         </div>
         <div class="site--title">
             <a href="${site.URL}">${capitalize(site.Site, [' ', '-'])}</a>
-            ${site.Tagline && site.Tagline !== '' ? `<p>${site.Tagline}</p>` : ''}
+            ${site.Tagline ? `<p>${site.Tagline}</p>` : ''}
         </div>
         <div class="site--stats">
             <div class="site--stat"><b>${characters.length}</b> Characters</div>
             <div class="site--stat"><b>${threads.length}</b> Threads</div>
             <div class="site--stat"><b>${records.length}</b> Recorded Posts</div>
-            ${site.Close && site.Close !== '' ? `<div class="site--stat">Open from ${site.Open} to ${site.Close}</div>` : `<div class="site--stat">Opened ${site.Open}</div>`}
+            ${site.Close ? `<div class="site--stat">Open from ${site.Open} to ${site.Close}</div>` : `<div class="site--stat">Opened ${site.Open}</div>`}
             
         </div>
     </div>`;
@@ -212,9 +214,9 @@ function initSiteSelects() {
         let sites = [...storedSites];
     
         sites.sort((a, b) => {
-            if(a.Close === '' && b.Close !== '') {
+            if(!a.Close && b.Close) {
                 return -1;
-            } else if (a.Close !== '' && b.Close === '') {
+            } else if (a.Close && !b.Close) {
                 return 1;
             } else if(a.Site < b.Site) {
                 return -1;
@@ -230,7 +232,7 @@ function initSiteSelects() {
             if(i === 0) {
                 html += `<optgroup label="Active">`;
                 html += `<option value="${site.ID}">${capitalize(site.Site, [' ', '-'])}</option>`;
-            } else if (sites[i - 1].Close === '' && site.Close !== '') {
+            } else if (!sites[i - 1].Close && site.Close) {
                 html += `</optgroup>`;
                 html += `<optgroup label="Inactive">`;
                 html += `<option value="${site.ID}">${capitalize(site.Site, [' ', '-'])}</option>`;
@@ -544,13 +546,11 @@ function initChangeBasics(el, data) {
     let site = el.closest('form').querySelector('#characterSite');
     let existing = data.filter(item => item.Character === character.options[character.selectedIndex].value.trim().toLowerCase())[0];
 
-    if(existing.Basics && existing.Basics !== '') {
+    if(existing.Basics) {
         let basics = JSON.parse(existing.Basics).filter(item => item.site === site.options[site.selectedIndex].innerText.trim().toLowerCase());
         if(basics[0]) {
             el.closest('form').querySelector('#gender').setAttribute('placeholder', basics[0].basics.gender);
             el.closest('form').querySelector('#pronouns').setAttribute('placeholder', basics[0].basics.pronouns);
-            el.closest('form').querySelector('#birthday').setAttribute('placeholder', basics[0].basics.birthday);
-            el.closest('form').querySelector('#zodiac').setAttribute('placeholder', basics[0].basics.zodiac);
             el.closest('form').querySelector('#ageValue').setAttribute('placeholder', basics[0].basics.age);
             el.closest('form').querySelector('#face').setAttribute('placeholder', basics[0].basics.face);
             el.closest('form').querySelector('#image').setAttribute('placeholder', basics[0].basics.image);
@@ -915,6 +915,9 @@ function getMonthNum(monthName) {
 
     return month;
 }
+function fetchURL(sheetName) {
+    return `https://opensheet.de-luxe-cornsnakes.workers.dev/${sheetID}/${sheetName}`;
+}
 
 /***** FORM UTILITIES *****/
 function addRow(e) {
@@ -1028,7 +1031,7 @@ function formatShipChangesRow(ship) {
     return `<div class="row change-ship" data-writer="${ship.writer}" data-character="${ship.character}" data-section="${ship.section ? ship.section : 'unsorted'}" data-relationship="${ship.relationship}" data-section-id="${ship.sectionID ? ship.sectionID : '100'}">
         <div class="h2">
             ${ship.character}${ship.writer !== 'npc' ? `, Played by ${ship.writer}` : ` (NPC)`} -
-            ${ship.section && ship.section !== '' ? `${ship.section} - ` : ''}${ship.relationship}
+            ${ship.section ? `${ship.section} - ` : ''}${ship.relationship}
         </div>
         <div class="grid"><label>
             <b>Section</b>
@@ -1171,8 +1174,6 @@ function submitCharacter(form) {
         gender: form.querySelector('#gender').value.trim().toLowerCase(),
         pronouns: form.querySelector('#pronouns').value.trim().toLowerCase(),
         age: form.querySelector('#ageValue').value.trim().toLowerCase(),
-        birthday: form.querySelector('#birthday').value.trim().toLowerCase(),
-        zodiac: form.querySelector('#zodiac').value.trim().toLowerCase(),
         face: form.querySelector('#face').value.trim().toLowerCase(),
         image: form.querySelector('#image').value.trim(),
     };
@@ -1246,7 +1247,7 @@ function submitCharacter(form) {
     });
 
     //combine data where needed
-    fetch(`https://opensheet.elk.sh/${sheetID}/Characters`)
+    fetch(fetchURL('Characters'))
     .then((response) => response.json())
     .then((characterData) => {
         let existing = characterData.filter(item => item.Character === title);
@@ -1307,7 +1308,7 @@ function submitCharacter(form) {
                 SubmissionType: 'edit-character',
                 Character: existing[0].Character,
                 Sites: JSON.stringify(sites),
-                Vibes: (existing[0].Vibes && existing[0].Vibes !== '') 
+                Vibes: (existing[0].Vibes)
                     ? `${existing[0].Vibes} ${vibes}`
                     : vibes,
                 Links: JSON.stringify(newLinks),
@@ -1504,15 +1505,13 @@ function updateCharacter(form, data) {
     
     //change basics
     if(selected.includes('changeBasics')) {
-        if(existing.Basics && existing.Basics !== '') {
+        if(existing.Basics) {
             let existingBasics = JSON.parse(existing.Basics);
             for(instance in existingBasics) {
                 if(existingBasics[instance].site === site) {
                     let gender = form.querySelector('#gender').value.trim().toLowerCase();
                     let pronouns = form.querySelector('#pronouns').value.trim().toLowerCase();
                     let age = form.querySelector('#ageValue').value.trim().toLowerCase();
-                    let birthday = form.querySelector('#birthday').value.trim().toLowerCase();
-                    let zodiac = form.querySelector('#zodiac').value.trim().toLowerCase();
                     let face = form.querySelector('#face').value.trim().toLowerCase();
                     let image = form.querySelector('#image').value.trim();
                     let extras = Array.from(form.querySelectorAll('.row.extra-info'));
@@ -1523,13 +1522,11 @@ function updateCharacter(form, data) {
                         formattedExtras[title] = content;
                     });
 
-                    existingBasics[instance].basics.gender = (gender && gender !== '') ? gender : existingBasics[instance].basics.gender;
-                    existingBasics[instance].basics.pronouns = (pronouns && pronouns !== '') ? pronouns : existingBasics[instance].basics.pronouns;
-                    existingBasics[instance].basics.age = (age && age !== '') ? age : existingBasics[instance].basics.age;
-                    existingBasics[instance].basics.birthday = (birthday && birthday !== '') ? birthday : existingBasics[instance].basics.birthday;
-                    existingBasics[instance].basics.zodiac = (zodiac && zodiac !== '') ? zodiac : existingBasics[instance].basics.zodiac;
-                    existingBasics[instance].basics.face = (face && face !== '') ? face : existingBasics[instance].basics.face;
-                    existingBasics[instance].basics.image = (image && image !== '') ? image : existingBasics[instance].basics.image;
+                    existingBasics[instance].basics.gender = (gender) ? gender : existingBasics[instance].basics.gender;
+                    existingBasics[instance].basics.pronouns = (pronouns) ? pronouns : existingBasics[instance].basics.pronouns;
+                    existingBasics[instance].basics.age = (age) ? age : existingBasics[instance].basics.age;
+                    existingBasics[instance].basics.face = (face) ? face : existingBasics[instance].basics.face;
+                    existingBasics[instance].basics.image = (image) ? image : existingBasics[instance].basics.image;
                     if(Object.keys(formattedExtras).length > 0) {
                         existingBasics[instance].extras = {...existingBasics[instance].extras, ...formattedExtras};
                     }
@@ -1551,8 +1548,6 @@ function updateCharacter(form, data) {
                     gender: form.querySelector('#gender').value.trim().toLowerCase(),
                     pronouns: form.querySelector('#pronouns').value.trim().toLowerCase(),
                     age: form.querySelector('#ageValue').value.trim().toLowerCase(),
-                    birthday: form.querySelector('#birthday').value.trim().toLowerCase(),
-                    zodiac: form.querySelector('#zodiac').value.trim().toLowerCase(),
                     face: form.querySelector('#face').value.trim().toLowerCase(),
                     image: form.querySelector('#image').value.trim(),
                 },
@@ -1575,9 +1570,9 @@ function updateCharacter(form, data) {
             shipList.push({
                 writer: writer,
                 character: character,
-                relationship: type && type.value !== '' ? type.innerText.trim().toLowerCase() : existingType,
-                section: section && section.value !== '' ? section.innerText.trim().toLowerCase() : existingSection,
-                sectionID: section && section.value !== '' ? section.dataset.id : existingSectionId,
+                relationship: type ? type.innerText.trim().toLowerCase() : existingType,
+                section: section ? section.innerText.trim().toLowerCase() : existingSection,
+                sectionID: section ? section.dataset.id : existingSectionId,
             });
         });
         let existingShips = JSON.parse(existing.Ships);
@@ -2059,7 +2054,7 @@ function prepThreads(data, site, sites) {
     let threads = site !== 'all' ? data.filter(item => item.Site.trim().toLowerCase() === site && item.Status.trim().toLowerCase() !== 'archived') : data.filter(item => item.Status.trim().toLowerCase() !== 'archived');
 
     if(site === 'all') {
-        let activeSites = sites.filter(item => item.Close === '').map(item => item.Site);
+        let activeSites = sites.filter(item => !item.Close).map(item => item.Site);
         threads = threads.filter(item => activeSites.includes(item.Site));
     }
 
@@ -2161,7 +2156,7 @@ function populateThreads(array, siteObject) {
         document.querySelector('.filter--tags').insertAdjacentHTML('beforeend', `<label><span><input type="checkbox" value=".tag--${tag}"/></span><b>${tag}</b></label>`);
     });
     if(siteObject.length > 1) {
-        siteObject = siteObject.filter(item => item.Close === '');
+        siteObject = siteObject.filter(item => !item.Close);
         siteObject.forEach(site => {
             document.querySelector('.filter--sites').insertAdjacentHTML('beforeend', `<label><span><input type="checkbox" value=".site--${site.ID}"/></span><b>${site.Site}</b></label>`);
         });
@@ -2420,7 +2415,7 @@ function formatThread(thread) {
         featuringText += `<a href="${thread.site.URL}/${thread.site.Directory}${featured.id}">${featured.name}</a>`;
         partnersText += `<a href="${thread.site.URL}/${thread.site.Directory}${featured.writerId}">${featured.writer}</a>`;
     });
-    let extraTags = thread.tags !== '' ? JSON.parse(thread.tags).map(item => `tag--${item}`).join(' ') : '';
+    let extraTags = thread.tags ? JSON.parse(thread.tags).map(item => `tag--${item}`).join(' ') : '';
 
     let buttons = `<form class="record--inline" onSubmit="return recordReplySend(event)">
             <input class="word-count" type="number" min="0" placeholder="words" />
@@ -2452,7 +2447,7 @@ function formatThread(thread) {
             <span class="loading">Updating...</span>
         </button>`;
 
-    return `<div class="thread spy-track grid-item grid-item ${thread.character.name.split(' ')[0]} ${partnerClasses} ${featuringClasses} status--${thread.status} type--${thread.type} delay--${getDelay(thread.updated)} ${extraTags} site--${thread.site.ID}">
+    return `<div class="thread lux-track grid-item grid-item ${thread.character.name.split(' ')[0]} ${partnerClasses} ${featuringClasses} status--${thread.status} type--${thread.type} delay--${getDelay(thread.updated)} ${extraTags} site--${thread.site.ID}">
         <div class="thread--wrap">
             <div class="thread--main">
                 <div class="thread--dates">
@@ -2469,7 +2464,7 @@ function formatThread(thread) {
                 <span class="thread--partners italic">Writing with ${partnersText}</span>
                 <div class="thread--buttons">${buttons}</div>
             </div>
-            ${thread.description && thread.description !== '' ? `<div class="thread--right"><div class="thread--right-inner"><div class="scroll"><p>${thread.description}</p></div></div></div>` : ''}
+            ${thread.description ? `<div class="thread--right"><div class="thread--right-inner"><div class="scroll"><p>${thread.description}</p></div></div></div>` : ''}
         </div>
     </div>`;
 }
@@ -2548,9 +2543,9 @@ function prepCharacters(data, site, longform) {
             if(entry) {
                 apps.push({
                     site: entry.Site,
-                    ...((entry.Cheatsheet && entry.Cheatsheet !== '') && {cheatsheet: entry.Cheatsheet}),
-                    ...((entry.Freeform && entry.Freeform !== '') && {freeform: entry.Freeform}),
-                    ...((entry.Misc && entry.Misc !== '') && {misc: JSON.parse(entry.Misc)}),
+                    ...((entry.Cheatsheet) && {cheatsheet: entry.Cheatsheet}),
+                    ...((entry.Freeform) && {freeform: entry.Freeform}),
+                    ...((entry.Misc) && {misc: JSON.parse(entry.Misc)}),
                 });
             }
         } else {
@@ -2559,9 +2554,9 @@ function prepCharacters(data, site, longform) {
                 entries.forEach(entry => {
                     apps.push({
                         site: entry.Site,
-                        ...((entry.Cheatsheet && entry.Cheatsheet !== '') && {cheatsheet: entry.Cheatsheet}),
-                        ...((entry.Freeform && entry.Freeform !== '') && {freeform: entry.Freeform}),
-                        ...((entry.Misc && entry.Misc !== '') && {misc: JSON.parse(entry.Misc)}),
+                        ...((entry.Cheatsheet) && {cheatsheet: entry.Cheatsheet}),
+                        ...((entry.Freeform) && {freeform: entry.Freeform}),
+                        ...((entry.Misc) && {misc: JSON.parse(entry.Misc)}),
                     });
                 });
             }
@@ -2630,7 +2625,7 @@ function formatCharacter(character, viewAll, sites) {
 }
 function formatSingleInstance(character, sites) {
     let tagsString = ``;
-    let availableTagTypes = character.tags.map(item => item.tags.length > 0 ? item.type : '').filter(item => item !== '');
+    let availableTagTypes = character.tags?.map(item => item.tags.length > 0 ? item.type : '').filter(item => item !== '') ?? [];
     if(availableTagTypes.length === 0 || !availableTagTypes.includes('status')) {
         tagsString += `status--inactive`;
     }
@@ -2744,7 +2739,7 @@ function formatSingleInstance(character, sites) {
     }
     
     
-    return `<div class="character spy-track grid-item has-modal ${tagsString} ${character.character.split(' ')[0]}">
+    return `<div class="character lux-track grid-item has-modal ${tagsString} ${character.character.split(' ')[0]}">
         <div class="character--wrap">
             <div class="character--image"><img src="${character.basics.image}" loading="lazy" /></div>
             <div class="character--main">
@@ -2752,8 +2747,6 @@ function formatSingleInstance(character, sites) {
                     ${character.basics.gender ? `<span>${character.basics.gender}</span>` : ''}
                     ${character.basics.pronouns ? `<span>${character.basics.pronouns}</span>` : ''}
                     ${character.basics.age ? `<span><span class="character--age">${character.basics.age}</span> years old</span>` : ''}
-                    ${character.basics.birthday ? `<span>${character.basics.birthday}</span>` : ''}
-                    ${character.basics.zodiac ? `<span>${character.basics.zodiac}</span>` : ''}
                     ${character.basics.face ? `<span>${character.basics.face}</span>` : ''}
                 </div>
                 <div class="character--title">
@@ -2766,7 +2759,7 @@ function formatSingleInstance(character, sites) {
                     ${character.links.map(item => `<a href="${item.url}" target="_blank">${item.title}</a>`).join('')}
                 </div>
             </div>
-            ${character.vibes && character.vibes !== '' ? `<div class="character--right"><div class="thread--right-inner"><div class="scroll"><p>${character.vibes}</p></div></div></div>` : ''}
+            ${character.vibes ? `<div class="character--right"><div class="thread--right-inner"><div class="scroll"><p>${character.vibes}</p></div></div></div>` : ''}
         </div>
         <div class="character--modal" data-type="info">
             <div class="character--modal-inner">
@@ -2775,8 +2768,6 @@ function formatSingleInstance(character, sites) {
                         <li><b>Gender</b><span>${character.basics.gender}</span></li>
                         <li><b>Pronouns</b><span>${character.basics.pronouns}</span></li>
                         <li><b>Age</b><span>${character.basics.age} years old</span></li>
-                        <li><b>Birthday</b><span>${character.basics.birthday}</span></li>
-                        <li><b>Zodiac</b><span>${character.basics.zodiac}</span></li>
                         <li><b>Face</b><span>${character.basics.face}</span></li>
                         ${extrasHTML}
                     </ul>
@@ -2921,8 +2912,6 @@ function formatMultipleInstance(character, sites) {
                             <li><b>Gender</b><span>${basics.gender}</span></li>
                             <li><b>Pronouns</b><span>${basics.pronouns}</span></li>
                             <li><b>Age</b><span>${basics.age} years old</span></li>
-                            <li><b>Birthday</b><span>${basics.birthday}</span></li>
-                            <li><b>Zodiac</b><span>${basics.zodiac}</span></li>
                             <li><b>Face</b><span>${basics.face}</span></li>
                             ${extrasHTML}
                         </ul>
@@ -2957,7 +2946,7 @@ function formatMultipleInstance(character, sites) {
             </div>`;
     });
     
-    return `<div class="character spy-track grid-item ${tagsString} ${character.character.split(' ')[0]} has-modal">
+    return `<div class="character lux-track grid-item ${tagsString} ${character.character.split(' ')[0]} has-modal">
         <div class="character--wrap" data-site="${character.sites[0].site}">
             <div class="character--image">
                 ${siteImages}
@@ -2973,7 +2962,7 @@ function formatMultipleInstance(character, sites) {
                     ${siteModalButtons}
                 </div>
             </div>
-            ${character.vibes && character.vibes !== '' ? `<div class="character--right"><div class="thread--right-inner"><div class="scroll"><p>${character.vibes}</p></div></div></div>` : ''}
+            ${character.vibes ? `<div class="character--right"><div class="thread--right-inner"><div class="scroll"><p>${character.vibes}</p></div></div></div>` : ''}
         </div>
         ${siteModals}
     </div>`;
@@ -3107,8 +3096,8 @@ function createCharacterStats(data, site, sites) {
         siteName = site[0].Site;
         let siteCharacters = data.filter(item => JSON.parse(item.Sites).map(item => item.site).includes(siteName));
         siteCharacters.forEach(character => {
-            let siteTags = JSON.parse(character.Tags).filter(instance => instance.site === siteName)[0].tags;
-            if(siteTags.length > 0) {
+            let siteTags = character.Tags ? JSON.parse(character.Tags).filter(instance => instance.site === siteName)[0]?.tags : [];
+            if(siteTags && siteTags.length > 0) {
                 siteTags.forEach(tagSet => {
                     if(tagSet.type === 'status' && tagSet.tags.includes('active')) {
                         activeCharacters.push(character);
@@ -3129,7 +3118,7 @@ function createCharacterStats(data, site, sites) {
             countStats(stats.ages, character.age);
         });
     } else {
-        let activeSites = sites.filter(item => item.Close === '').map(item => item.Site);
+        let activeSites = sites.filter(item => !item.Close).map(item => item.Site);
         characters = activeCharacters.length > 0 ? activeCharacters.map(item => ({...item, Basics: JSON.parse(item.Basics)})) : data.map(item => ({...item, Basics: JSON.parse(item.Basics)}));
         let activeCount = 0;
         characters.forEach(character => {
@@ -3161,7 +3150,7 @@ function createThreadStats(data, site, siteID, sites) {
     let commThreads = activeThreads.filter(item => item.Type === 'comm');
     
     if(siteID === 'all') {
-        let activeSites = sites.filter(item => item.Close === '').map(item => item.Site);
+        let activeSites = sites.filter(item => !item.Close).map(item => item.Site);
         activeThreads = activeThreads.filter(item => activeSites.includes(item.Site));
         completedThreads = completedThreads.filter(item => activeSites.includes(item.Site));
         icThreads = icThreads.filter(item => activeSites.includes(item.Site));
@@ -3435,7 +3424,7 @@ function initRecordsFilters(years, characters, ships, sites, partners) {
         let sitesHTML = `<button onClick="changeRecordFilter(this)" data-all data-filter="sites" data-site="all" class="is-active">All</button>`;
         sitesHTML += '<b>Active</b>';
         sites.forEach((site, i) => {
-            if(sites[i - 1] && sites[i - 1].Close === '' && site.Close !== '') {
+            if(sites[i - 1] && !sites[i - 1].Close && site.Close) {
                 sitesHTML += '<b>Inactive</b>';
             }
             sitesHTML += `<button onClick="changeRecordFilter(this)" data-list-filter data-filter="sites" data-site="${site.Site}">

@@ -154,3 +154,7 @@ const relationshipOptions = `<option value="">(select)</option>
         <option value="pet">Pet</option>
         <option value="other">Other</option>
     </optgroup>`;
+    
+function fetchURL(sheetName) {
+    return `https://opensheet.de-luxe-cornsnakes.workers.dev/${sheetID}/${sheetName}`;
+}
