@@ -196,7 +196,7 @@
 }
 </style>
                             <div class="charts--thread-status charts--breakdown">
-    <h2 class="site--names">splux discord</h1>
+    <h2 class="site--names">into the grey</h1>
     <canvas id="itg"></canvas>
 </div>
 <script>
@@ -207,7 +207,7 @@
         .then((response) => response.json())
         .then((siteData) => {
             //set overall variables
-            let siteName = 'splux discord';
+            let siteName = 'into the grey';
             let siteObject = siteName !== 'all' ? siteData.filter(item => item.Site === siteName) : siteData;
             let threadStats = createThreadStats(threadData, siteObject);
 
